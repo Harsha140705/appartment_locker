@@ -1,6 +1,6 @@
 # 🔐 Secure Locker — Web Dashboard
 
-A full-stack web dashboard for the **Secure Locker** smart locker management system. Built with a **Flask** (Python) backend and a **React + Vite** frontend, backed by **PostgreSQL**.
+A full-stack web dashboard for the **Secure Locker** smart parcel management system. Built with a **Node.js + Express** backend and a **React + Vite** frontend, fully integrated with **PostgreSQL**.
 
 ---
 
@@ -8,22 +8,15 @@ A full-stack web dashboard for the **Secure Locker** smart locker management sys
 
 ```
 web-dashboard/
-├── backend/                # Flask API server
-│   ├── app.py              # Application factory
-│   ├── config.py           # Configuration (reads .env)
+├── backend-node/           # Node.js API server
+│   ├── app.js              # Express application entry point
 │   ├── .env                # Environment variables
-│   ├── requirements.txt    # Python dependencies
-│   ├── seed_database.py    # Database seeding script
-│   ├── create_admin.py     # Utility to create org admins
-│   ├── reset_admin_password.py  # Password reset utility
-│   ├── migration.sql       # Reference SQL migrations
-│   ├── routes/             # API route blueprints
-│   ├── models/             # SQLAlchemy models
-│   ├── services/           # Business logic layer
-│   ├── database/           # DB connection helpers
-│   ├── core/               # Logging & core utilities
-│   ├── utils/              # Shared utilities
-│   └── static/             # Production frontend build output
+│   ├── package.json        # Node dependencies
+│   ├── routes/             # Express API routers (auth, flat_routes, guard_routes, etc.)
+│   ├── services/           # Business logic & Postgres queries (parcelService, daemonDb)
+│   ├── utils/              # Shared utilities (password policies, table generation)
+│   ├── middlewares/        # JWT Authentication & Role-based guards
+│   └── scripts/            # Python inference scripts for face recognition
 │
 └── frontend/               # React + Vite SPA
     ├── src/
@@ -31,7 +24,7 @@ web-dashboard/
     │   ├── main.jsx         # Entry point
     │   ├── pages/           # Page components
     │   ├── components/      # Reusable UI components
-    │   └── services/        # API service layer
+    │   └── services/        # API service layer (api.js)
     ├── package.json
     └── vite.config.js
 ```
@@ -42,7 +35,6 @@ web-dashboard/
 
 | Tool           | Version     |
 |:-------------- |:----------- |
-| **Python**     | 3.10+       |
 | **Node.js**    | 18+         |
 | **npm**        | 9+          |
 | **PostgreSQL** | 14+         |
@@ -51,12 +43,7 @@ web-dashboard/
 
 ## 🗄️ Database Setup
 
-The system uses **two PostgreSQL databases**:
-
-| Database            | Purpose                                      |
-|:------------------- |:-------------------------------------------- |
-| `locker_msl_auth`   | Web-only — admin accounts & audit logs       |
-| `locker_msl`        | Daemon — organization info & member data     |
+The backend expects two PostgreSQL databases. One for authentication and admins, another for operational data (dynamic tenant schemas).
 
 ### Create the databases
 
@@ -80,16 +67,17 @@ GRANT ALL PRIVILEGES ON DATABASE locker_msl_auth TO locker_msl;
 
 ## 🔧 Environment Variables
 
-The backend reads its configuration from `backend/.env`. A default `.env` is included:
+The backend requires a configuration `.env` file located in `backend-node/.env`. 
 
 ```env
-SECRET_KEY=locker-msl-secret-key-2026
-JWT_SECRET_KEY=locker-msl-jwt-secret-2026
+PORT=5001
+JWT_SECRET=locker-msl-jwt-secret-2026
+JWT_EXPIRES_IN=8h
 
-# Auth DB (web-only: admins + audit_logs)
+# Auth DB (web-only: admins + audit_logs + parcel_lockers)
 AUTH_POSTGRES_DB=locker_msl_auth
 
-# Daemon DB (member data)
+# Daemon DB (member data / logs)
 POSTGRES_DB=locker_msl
 
 # Shared DB connection
@@ -98,44 +86,29 @@ POSTGRES_PASSWORD=msl_locker_2025
 POSTGRES_HOST=127.0.0.1
 POSTGRES_PORT=5432
 
-# Super admin seed (created on first startup)
+# Super admin seed (created automatically on first startup)
 SUPER_ADMIN_USERNAME=superadmin
 SUPER_ADMIN_PASSWORD=SuperAdmin@2026!
 ```
-
-> **Note:** Update passwords and secret keys before deploying to production.
 
 ---
 
 ## 🚀 Installation & Setup
 
-### 1. Clone the repository
+### 1. Backend Setup
 
 ```bash
-git clone <repository-url>
-cd web-dashboard
-```
+# Navigate to the Node.js backend directory
+cd backend-node
 
-### 2. Backend Setup
+# Install Node dependencies
+npm install
 
-```bash
-# Navigate to the backend directory
-cd backend
-
-# Create and activate a virtual environment
-python -m venv venv
-
-# Windows
-venv\Scripts\activate
-
-# macOS / Linux
-source venv/bin/activate
-
-# Install Python dependencies
+# (Optional) If face recognition scripts are used, install python deps
 pip install -r requirements.txt
 ```
 
-### 3. Frontend Setup
+### 2. Frontend Setup
 
 ```bash
 # Navigate to the frontend directory
@@ -147,126 +120,61 @@ npm install
 
 ---
 
-## 🌱 Database Seeding
-
-After setting up PostgreSQL and creating both databases, seed the initial data:
-
-```bash
-# Run from the web-dashboard root directory
-cd web-dashboard
-python -m backend.seed_database
-```
-
-This will:
-1. Create auth DB tables (`admins`, `audit_logs`)
-2. Seed the **super admin** account from `.env` variables
-3. Create a sample organization (**SecureDemo**) in the daemon DB
-4. Create an **org admin** for the sample organization
-
-### Default Credentials After Seeding
-
-| Role           | Organization   | Username                 | Password            |
-|:-------------- |:-------------- |:------------------------ |:------------------- |
-| Super Admin    | MicroSysLogic  | `superadmin`             | `SuperAdmin@2026!`  |
-| Org Admin      | SecureDemo     | `admin@securedemo.com`   | `Demo@1234!`        |
-
----
-
 ## ▶️ Running the Application
 
-### Start the Backend (Flask API)
+### Start the Backend (Node.js API)
 
 ```bash
-# From web-dashboard root, with venv activated
-python -m backend.app
+cd backend-node
+npm run dev
 ```
 
-The API server starts at **`http://127.0.0.1:5001`**
+The server automatically seeds the core tables and the Super Admin account on startup. The API server starts at **`http://localhost:5001`**.
 
 ### Start the Frontend (Vite Dev Server)
 
 ```bash
-# In a separate terminal
 cd frontend
 npm run dev
 ```
 
-The frontend dev server starts at **`http://localhost:5173`** and proxies `/api` requests to the Flask backend.
+The frontend dev server starts at **`http://localhost:5173`** and proxies `/api` requests to the Node backend.
 
 ### Access the Dashboard
 
-Open **`http://localhost:5173`** in your browser and log in with one of the seeded credentials.
+Open **`http://localhost:5173`** in your browser and log in with the seeded credentials:
+
+| Role           | Username                 | Password            |
+|:-------------- |:------------------------ |:------------------- |
+| Super Admin    | `superadmin`             | `SuperAdmin@2026!`  |
 
 ---
 
 ## 🏗️ Production Build
 
-To build the frontend for production and serve it through Flask:
+To build the frontend for production:
 
 ```bash
 cd frontend
 npm run build
 ```
 
-This outputs optimized static files to `backend/static/`. The Flask server automatically serves them at the root URL.
-
-Then run only the backend:
-
-```bash
-python -m backend.app
-```
-
-Access the app at **`http://127.0.0.1:5001`**
-
----
-
-## 🛠️ Utility Scripts
-
-### Create an Org Admin
-
-```bash
-# Set environment variables first
-set ADMIN_ORG_NAME=vjit
-set ADMIN_ORG_CODE=VJIT
-set ADMIN_USERNAME=krishna
-set ADMIN_PASSWORD=12345678
-
-# Run from web-dashboard root
-python -m backend.create_admin
-```
-
-### Reset an Admin Password
-
-```bash
-python -m backend.reset_admin_password --username admin --password newpass123 --org "Secure Locker"
-```
-
-### Run SQL Migrations (Manual)
-
-```bash
-psql -U postgres -d secure_locker -f backend/migration.sql
-```
-
-Or use the Python migration script:
-
-```bash
-python -m backend.migrations.migrate_to_multitenant
-```
+This outputs static files to `frontend/dist`. You can configure the `backend-node/app.js` to serve this directly or use NGINX.
 
 ---
 
 ## 📡 API Endpoints
 
+The system routes are modularly defined in `backend-node/app.js`:
+
 | Method | Endpoint             | Description                |
 |:------ |:-------------------- |:-------------------------- |
 | GET    | `/api/health`        | Health check               |
-| GET    | `/api/routes`        | List all registered routes |
-| POST   | `/api/auth/login`    | Admin login (JWT)          |
-| *      | `/api/users/*`       | User / member management   |
-| *      | `/api/lockers/*`     | Locker management          |
+| POST   | `/api/admin/login`   | Admin login (JWT)          |
+| POST   | `/api/guard/login`   | Guard login (JWT)          |
+| *      | `/api/members/*`     | Legacy user management     |
 | *      | `/api/super-admin/*` | Super admin operations     |
-| *      | `/api/password/*`    | Password management        |
-| *      | `/api/sync/*`        | Data sync endpoints        |
+| *      | `/api/*`             | Flats, residents, lockers  |
 
 > Access the full route list at runtime: **`GET /api/routes`**
 
@@ -277,13 +185,7 @@ python -m backend.migrations.migrate_to_multitenant
 | Layer      | Technology                                |
 |:---------- |:----------------------------------------- |
 | Frontend   | React 18, React Router v6, Vite 5         |
-| Backend    | Flask 3, Flask-SQLAlchemy, Flask-JWT-Extended |
+| Backend    | Node.js 18+, Express, node-postgres (pg)  |
 | Database   | PostgreSQL 14+                            |
-| Auth       | JWT (JSON Web Tokens)                     |
+| Auth       | JWT (JSON Web Tokens) with base64 payload |
 | Styling    | Vanilla CSS                               |
-
----
-
-## 📝 License
-
-This project is proprietary. All rights reserved.
