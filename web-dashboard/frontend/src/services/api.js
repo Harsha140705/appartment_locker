@@ -275,7 +275,7 @@ export async function fetchOrganizations(page = 1, perPage = 20) {
 export async function createOrganization({
   orgName, orgCode, orgId, mac, mode, vaultCount,
   smallLockers, mediumLockers, largeLockers,
-  adminName, adminPhone, adminEmail,
+  adminName, adminPhone, adminEmail, structure,
 }) {
   return request("/super-admin/organizations", {
     method: "POST",
@@ -292,6 +292,7 @@ export async function createOrganization({
       admin_name: adminName,
       admin_phone: adminPhone,
       admin_email: adminEmail,
+      structure: structure,
     }),
   });
 }

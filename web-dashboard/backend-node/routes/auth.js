@@ -16,8 +16,8 @@ const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '8h';
 router.post('/login', async (req, res) => {
   try {
     const { organization = '', username = '', password = '' } = req.body || {};
-    const orgInput = organization.trim();
-    const userInput = username.trim();
+    const orgInput = String(organization || '').trim();
+    const userInput = String(username || '').trim();
 
     if (!userInput || !password) {
       return res.status(400).json({ message: 'username and password are required' });
@@ -77,7 +77,7 @@ router.post('/login', async (req, res) => {
       must_change_password: admin.must_change_password,
     });
   } catch (err) {
-    console.error('[LOGIN_ERROR]', err.message);
+    console.error('[LOGIN_ERROR] Trace:', err);
     return res.status(500).json({ message: 'Internal server error' });
   }
 });

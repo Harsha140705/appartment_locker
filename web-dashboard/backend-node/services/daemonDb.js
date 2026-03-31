@@ -34,7 +34,8 @@ async function ensureOrganisationInfoTable() {
       vault_count     INTEGER NOT NULL DEFAULT 10,
       fault_vault     TEXT DEFAULT '{}',
       total_checksum  TEXT,
-      api_token       TEXT
+      api_token       TEXT,
+      structure       JSONB DEFAULT '[]'
     )
   `);
 }
@@ -181,15 +182,16 @@ async function fetchLogs(orgName, orgId, limit = 100, offset = 0) {
 
 // ─── Organisation Management ─────────────────────────────────────
 
-async function createOrganisation({ orgId, orgName, mac, mode, vaultCount, faultVault = '{}' }) {
-  await pool.query(
-    `INSERT INTO organisation_info
-       (organization_id, organization, mac, mode, vault_count, fault_vault, total_checksum, api_token)
-     VALUES
-       ($1, $2, $3, $4, $5, $6, NULL,
-        md5(random()::text || clock_timestamp()::text) || md5(clock_timestamp()::text || random()::text))`,
-    [orgId, orgName, mac, mode, vaultCount, faultVault]
-  );
+async function createOrganisation({ orgId, orgName, mac, mode, vaultCount, faultVault = '{}', structure = [] }) {
+    await pool.query(
+      `INSERT INTO organisation_info
+         (organization_id, organization, mac, mode, vault_count, fault_vault, total_checksum, api_token, structure)
+       VALUES
+         ($1, $2, $3, $4, $5, $6, NULL,
+          md5(random()::text || clock_timestamp()::text) || md5(clock_timestamp()::text || random()::text),
+          $7)`,
+      [orgId, orgName, mac, mode, vaultCount, faultVault, JSON.stringify(structure || [])]
+    );
   
   await ensureMemberTable(orgName, orgId, mode);
   await ensureLogsTable(orgName, orgId, mode);

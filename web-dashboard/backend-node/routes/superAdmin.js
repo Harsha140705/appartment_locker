@@ -27,6 +27,7 @@ router.get('/organizations', roleRequired('super_admin'), async (req, res) => {
         vault_count:     org.vault_count,
         fault_vault:     org.fault_vault,
         total_checksum:  org.total_checksum,
+        structure:       org.structure || [],
         admins:          admins.map(a => adminService.adminToDict(a)),
       });
     }
@@ -46,6 +47,7 @@ router.post('/organizations', roleRequired('super_admin'), async (req, res) => {
       vault_count = 10, fault_vault = '{}',
       small_lockers = 4, medium_lockers = 4, large_lockers = 2,
       admin_name = '', admin_phone = '', admin_email = '',
+      structure = [],
     } = req.body || {};
 
     if (!org_name.trim() || !admin_name.trim() || !admin_email.trim()) {
@@ -92,6 +94,7 @@ router.post('/organizations', roleRequired('super_admin'), async (req, res) => {
       mode:       Boolean(mode),
       vaultCount: totalCount || parseInt(vault_count, 10),
       faultVault: String(fault_vault),
+      structure:  Array.isArray(structure) ? structure : [],
     });
     await parcelService.ensureOrgLockers(numericOrgId, {
       smallCount,
